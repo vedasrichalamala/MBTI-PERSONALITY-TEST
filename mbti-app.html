@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBTI Universe</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#06060f;
+  --surface:#0d0d1f;
+  --surface2:#13132a;
+  --accent:#7c6fff;
+  --accent2:#ff6fb0;
+  --accent3:#6fffd4;
+  --text:#e8e6ff;
+  --muted:#7a78a0;
+  --glow:rgba(124,111,255,0.4);
+}
+html,body{height:100%;font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);overflow:hidden;}
+canvas#bg{position:fixed;inset:0;z-index:0;}
+#app{position:relative;z-index:1;height:100vh;display:flex;flex-direction:column;}
+
+/* NAV */
+nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid rgba(124,111,255,0.15);}
+.logo{font-family:'Cinzel Decorative',serif;font-size:1.1rem;color:var(--accent);text-shadow:0 0 20px var(--glow);}
+.nav-links{display:flex;gap:0.5rem;}
+.nav-btn{background:none;border:1px solid transparent;color:var(--muted);padding:0.4rem 1rem;border-radius:2rem;cursor:pointer;font-family:'Outfit',sans-serif;font-size:0.85rem;transition:all 0.3s;}
+.nav-btn:hover,.nav-btn.active{color:var(--accent);border-color:rgba(124,111,255,0.4);background:rgba(124,111,255,0.08);text-shadow:0 0 10px var(--glow);}
+
+/* SCREENS */
+#screens{flex:1;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth;}
+.screen{display:none;min-height:calc(100vh - 65px);padding:2rem;}
+.screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center;animation:fadeIn 0.5s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* HOME */
+.hero-title{font-family:'Cinzel Decorative',serif;font-size:clamp(2rem,5vw,3.5rem);text-align:center;line-height:1.2;margin-bottom:1rem;}
+.hero-title span.g1{color:var(--accent);text-shadow:0 0 30px var(--glow);}
+.hero-title span.g2{color:var(--accent2);text-shadow:0 0 30px rgba(255,111,176,0.4);}
+.hero-sub{text-align:center;color:var(--muted);font-size:1.05rem;max-width:480px;line-height:1.7;margin-bottom:2.5rem;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;padding:0.85rem 2.5rem;border-radius:2rem;font-size:1rem;font-family:'Outfit',sans-serif;font-weight:600;cursor:pointer;box-shadow:0 0 30px rgba(124,111,255,0.4);transition:all 0.3s;letter-spacing:0.03em;}
+.btn-primary:hover{transform:scale(1.06);box-shadow:0 0 50px rgba(124,111,255,0.6);}
+.type-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:0.5rem;max-width:500px;margin-top:2.5rem;}
+.type-chip{padding:0.3rem 0.8rem;border-radius:1rem;font-size:0.75rem;font-weight:500;border:1px solid rgba(124,111,255,0.25);color:var(--muted);cursor:pointer;transition:all 0.3s;}
+.type-chip:hover{color:var(--accent);border-color:var(--accent);background:rgba(124,111,255,0.1);box-shadow:0 0 12px rgba(124,111,255,0.3);}
+
+/* TEST */
+.test-wrapper{width:100%;max-width:680px;}
+.progress-bar{height:4px;background:rgba(255,255,255,0.08);border-radius:2px;margin-bottom:2.5rem;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width 0.5s ease;}
+.q-number{font-size:0.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.75rem;}
+.q-text{font-size:1.3rem;font-weight:500;line-height:1.5;margin-bottom:2rem;color:var(--text);}
+.answer-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.answer-btn{background:rgba(255,255,255,0.03);border:1px solid rgba(124,111,255,0.2);color:var(--text);padding:1.1rem 1.5rem;border-radius:1rem;font-family:'Outfit',sans-serif;font-size:0.95rem;cursor:pointer;transition:all 0.3s;text-align:left;line-height:1.4;}
+.answer-btn:hover{background:rgba(124,111,255,0.12);border-color:var(--accent);box-shadow:0 0 20px rgba(124,111,255,0.2);transform:translateY(-2px);}
+.answer-btn.selected{background:rgba(124,111,255,0.2);border-color:var(--accent);box-shadow:0 0 20px rgba(124,111,255,0.3);}
+.disagree-btn{border-color:rgba(255,111,176,0.2);}
+.disagree-btn:hover{background:rgba(255,111,176,0.1);border-color:var(--accent2);box-shadow:0 0 20px rgba(255,111,176,0.2);}
+.answer-label{font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:0.3rem;}
+
+/* RESULT */
+.result-wrapper{text-align:center;max-width:640px;}
+.type-badge{font-family:'Cinzel Decorative',serif;font-size:clamp(3rem,8vw,5rem);color:var(--accent);text-shadow:0 0 40px var(--glow),0 0 80px rgba(124,111,255,0.3);animation:pulse 3s ease-in-out infinite;}
+@keyframes pulse{0%,100%{text-shadow:0 0 40px var(--glow),0 0 80px rgba(124,111,255,0.3)}50%{text-shadow:0 0 60px var(--glow),0 0 120px rgba(124,111,255,0.5)}}
+.type-name{font-size:1.2rem;color:var(--accent2);margin:0.5rem 0 1.5rem;font-weight:500;}
+.type-desc{color:var(--muted);font-size:1rem;line-height:1.7;max-width:500px;margin:0 auto 2rem;}
+.trait-bars{display:grid;gap:1rem;text-align:left;margin:2rem 0;}
+.trait-row{display:flex;align-items:center;gap:1rem;}
+.trait-labels{display:flex;justify-content:space-between;min-width:120px;font-size:0.8rem;}
+.trait-l{color:var(--accent);}
+.trait-r{color:var(--muted);}
+.trait-track{flex:1;height:6px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;}
+.trait-fill{height:100%;border-radius:3px;transition:width 1s ease;}
+.btn-row{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;}
+.btn-secondary{background:rgba(255,255,255,0.05);border:1px solid rgba(124,111,255,0.3);color:var(--text);padding:0.7rem 1.8rem;border-radius:2rem;font-family:'Outfit',sans-serif;font-size:0.9rem;cursor:pointer;transition:all 0.3s;}
+.btn-secondary:hover{background:rgba(124,111,255,0.15);border-color:var(--accent);}
+
+/* CHAT */
+.chat-wrapper{width:100%;max-width:680px;display:flex;flex-direction:column;height:calc(100vh - 100px);}
+.chat-header{padding-bottom:1rem;border-bottom:1px solid rgba(124,111,255,0.15);margin-bottom:1rem;}
+.chat-header h2{font-family:'Cinzel Decorative',serif;font-size:1.1rem;color:var(--accent);}
+.chat-header p{font-size:0.85rem;color:var(--muted);}
+.chat-messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:1rem;padding-right:0.5rem;}
+.chat-messages::-webkit-scrollbar{width:4px;}
+.chat-messages::-webkit-scrollbar-track{background:transparent;}
+.chat-messages::-webkit-scrollbar-thumb{background:rgba(124,111,255,0.3);border-radius:2px;}
+.msg{max-width:85%;padding:0.85rem 1.2rem;border-radius:1.2rem;font-size:0.95rem;line-height:1.6;animation:msgIn 0.3s ease;}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,rgba(124,111,255,0.25),rgba(255,111,176,0.15));border:1px solid rgba(124,111,255,0.3);}
+.msg.ai{align-self:flex-start;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);}
+.msg.ai .ai-label{font-size:0.7rem;color:var(--accent);margin-bottom:0.3rem;text-transform:uppercase;letter-spacing:0.08em;}
+.typing-indicator{display:flex;gap:4px;align-items:center;padding:0.5rem 0;}
+.typing-indicator span{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:bounce 1.2s ease-in-out infinite;}
+.typing-indicator span:nth-child(2){animation-delay:0.2s;}
+.typing-indicator span:nth-child(3){animation-delay:0.4s;}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.chat-input-row{display:flex;gap:0.75rem;margin-top:1rem;}
+.chat-input{flex:1;background:rgba(255,255,255,0.04);border:1px solid rgba(124,111,255,0.25);color:var(--text);padding:0.85rem 1.2rem;border-radius:2rem;font-family:'Outfit',sans-serif;font-size:0.95rem;outline:none;transition:border-color 0.3s;}
+.chat-input:focus{border-color:var(--accent);box-shadow:0 0 15px rgba(124,111,255,0.2);}
+.chat-input::placeholder{color:var(--muted);}
+.send-btn{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;transition:all 0.3s;flex-shrink:0;}
+.send-btn:hover{transform:scale(1.1);box-shadow:0 0 20px rgba(124,111,255,0.5);}
+.quick-chips{display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;}
+.q-chip{background:rgba(255,255,255,0.04);border:1px solid rgba(124,111,255,0.2);color:var(--muted);padding:0.35rem 0.9rem;border-radius:1rem;font-size:0.78rem;cursor:pointer;transition:all 0.2s;}
+.q-chip:hover{color:var(--accent);border-color:var(--accent);background:rgba(124,111,255,0.08);}
+
+/* TYPES EXPLORER */
+.types-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:1rem;width:100%;max-width:760px;}
+.type-card{background:rgba(255,255,255,0.03);border:1px solid rgba(124,111,255,0.15);border-radius:1rem;padding:1rem;cursor:pointer;transition:all 0.3s;text-align:center;}
+.type-card:hover{background:rgba(124,111,255,0.1);border-color:var(--accent);transform:translateY(-3px);box-shadow:0 8px 30px rgba(124,111,255,0.2);}
+.type-card-code{font-family:'Cinzel Decorative',serif;font-size:1.1rem;color:var(--accent);margin-bottom:0.3rem;}
+.type-card-name{font-size:0.75rem;color:var(--muted);}
+.type-detail{max-width:600px;text-align:center;display:none;}
+.type-detail.visible{display:block;animation:fadeIn 0.4s ease;}
+
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="app">
+  <nav>
+    <div class="logo">✦ MBTI Universe</div>
+    <div class="nav-links">
+      <button class="nav-btn active" onclick="showScreen('home')">Home</button>
+      <button class="nav-btn" onclick="showScreen('test')">Take Test</button>
+      <button class="nav-btn" onclick="showScreen('types')">All Types</button>
+      <button class="nav-btn" onclick="showScreen('chat')">AI Chat</button>
+    </div>
+  </nav>
+  <div id="screens">
+
+    <!-- HOME -->
+    <div id="screen-home" class="screen active">
+      <div class="hero-title">
+        <span class="g1">Discover</span> Your<br><span class="g2">True Self</span>
+      </div>
+      <p class="hero-sub">Explore the 16 personality types of the Myers-Briggs system. Take our test, chat with an AI guide, and understand what makes you uniquely you.</p>
+      <button class="btn-primary" onclick="showScreen('test');startTest()">✦ Begin Your Journey</button>
+      <div class="type-grid" id="home-chips"></div>
+    </div>
+
+    <!-- TEST -->
+    <div id="screen-test" class="screen">
+      <div class="test-wrapper">
+        <div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+        <div class="q-number" id="q-num">Question 1 of 20</div>
+        <div class="q-text" id="q-text"></div>
+        <div class="answer-grid">
+          <div>
+            <div class="answer-label">Agree</div>
+            <button class="answer-btn" id="agree-strong" onclick="answer(2,true)">Strongly Agree</button>
+          </div>
+          <div>
+            <div class="answer-label" style="text-align:right">Disagree</div>
+            <button class="answer-btn disagree-btn" id="disagree-strong" onclick="answer(2,false)" style="text-align:right">Strongly Disagree</button>
+          </div>
+          <div>
+            <button class="answer-btn" id="agree-slight" onclick="answer(1,true)">Slightly Agree</button>
+          </div>
+          <div>
+            <button class="answer-btn disagree-btn" id="disagree-slight" onclick="answer(1,false)" style="text-align:right">Slightly Disagree</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULT -->
+    <div id="screen-result" class="screen">
+      <div class="result-wrapper">
+        <p style="color:var(--muted);font-size:0.85rem;margin-bottom:1rem;text-transform:uppercase;letter-spacing:0.1em;">Your personality type is</p>
+        <div class="type-badge" id="result-type">INFP</div>
+        <div class="type-name" id="result-name">The Mediator</div>
+        <p class="type-desc" id="result-desc"></p>
+        <div class="trait-bars" id="trait-bars"></div>
+        <div class="btn-row">
+          <button class="btn-primary" onclick="showScreen('chat');setTypeContext()">💬 Chat with AI Guide</button>
+          <button class="btn-secondary" onclick="showScreen('test');startTest()">↺ Retake Test</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALL TYPES -->
+    <div id="screen-types" class="screen" style="flex-direction:column;gap:1.5rem;">
+      <h2 style="font-family:'Cinzel Decorative',serif;color:var(--accent);text-align:center;font-size:1.4rem;">The 16 Personalities</h2>
+      <div class="types-grid" id="types-grid"></div>
+      <div class="type-detail" id="type-detail"></div>
+    </div>
+
+    <!-- CHAT -->
+    <div id="screen-chat" class="screen">
+      <div class="chat-wrapper">
+        <div class="chat-header">
+          <h2>✦ MBTI AI Guide</h2>
+          <p id="chat-subtitle">Powered by Claude · Ask anything about personality types</p>
+        </div>
+        <div class="chat-messages" id="chat-messages">
+          <div class="msg ai">
+            <div class="ai-label">✦ AI Guide</div>
+            Hello! I'm your MBTI personality guide. Ask me anything about the 16 personality types — compatibility, careers, growth tips, or how to understand yourself better. What would you like to explore?
+          </div>
+        </div>
+        <div class="quick-chips" id="quick-chips">
+          <span class="q-chip" onclick="sendChip('What are the rarest MBTI types?')">Rarest types?</span>
+          <span class="q-chip" onclick="sendChip('Which types are most compatible?')">Compatibility?</span>
+          <span class="q-chip" onclick="sendChip('How accurate is MBTI really?')">How accurate is MBTI?</span>
+          <span class="q-chip" onclick="sendChip('Best careers for introverts?')">Careers for introverts?</span>
+        </div>
+        <div class="chat-input-row">
+          <input class="chat-input" id="chat-input" placeholder="Ask about any MBTI type..." onkeydown="if(event.key==='Enter')sendMsg()">
+          <button class="send-btn" onclick="sendMsg()">➤</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ─── ANIMATED BACKGROUND ───
+const canvas=document.getElementById('bg');
+const ctx=canvas.getContext('2d');
+let W,H,particles=[];
+function resize(){W=canvas.width=innerWidth;H=canvas.height=innerHeight;}
+resize();window.addEventListener('resize',resize);
+class Particle{
+  constructor(){this.reset();}
+  reset(){
+    this.x=Math.random()*W;
+    this.y=Math.random()*H;
+    this.r=Math.random()*1.5+0.3;
+    this.vx=(Math.random()-0.5)*0.3;
+    this.vy=(Math.random()-0.5)*0.3;
+    this.a=Math.random();
+    this.color=Math.random()>0.6?'124,111,255':Math.random()>0.5?'255,111,176':'111,255,212';
+  }
+  update(){
+    this.x+=this.vx;this.y+=this.vy;
+    this.a+=0.003;
+    if(this.x<0||this.x>W||this.y<0||this.y>H)this.reset();
+  }
+  draw(){
+    ctx.beginPath();
+    ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(${this.color},${(Math.sin(this.a)*0.4+0.5)*0.6})`;
+    ctx.fill();
+  }
+}
+for(let i=0;i<160;i++)particles.push(new Particle());
+let gx=0,gofs=0;
+function drawBg(){
+  const t=Date.now()*0.0002;
+  gofs=Math.sin(t)*0.3;
+  const grad=ctx.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0,'#06060f');
+  grad.addColorStop(0.4+gofs,'#0c0820');
+  grad.addColorStop(1,'#060f13');
+  ctx.fillStyle=grad;
+  ctx.fillRect(0,0,W,H);
+}
+function animate(){
+  drawBg();
+  particles.forEach(p=>{p.update();p.draw();});
+  requestAnimationFrame(animate);
+}
+animate();
+
+// ─── NAVIGATION ───
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach((b,i)=>{
+    const ids=['home','test','types','chat'];
+    b.classList.toggle('active',ids[i]===id);
+  });
+}
+
+// ─── MBTI DATA ───
+const TYPES={
+  INTJ:{name:'The Architect',desc:'Strategic, independent thinkers with a plan for everything. INTJs combine creativity with relentless drive, seeing patterns where others see chaos.',color:'var(--accent)'},
+  INTP:{name:'The Logician',desc:'Innovative inventors with unquenchable thirst for knowledge. INTPs prize intellect and are endlessly curious about systems and ideas.',color:'var(--accent3)'},
+  ENTJ:{name:'The Commander',desc:'Bold, imaginative leaders who find a way — or make one. ENTJs are natural born leaders who value efficiency and strategic planning.',color:'#ff9f6f'},
+  ENTP:{name:'The Debater',desc:'Smart, curious thinkers who cannot resist an intellectual challenge. ENTPs love to brainstorm and think outside the box.',color:'var(--accent2)'},
+  INFJ:{name:'The Advocate',desc:'Quiet and mystical, yet very inspiring and tireless idealists. INFJs are the rarest type, deeply private but deeply caring.',color:'#9f6fff'},
+  INFP:{name:'The Mediator',desc:'Poetic, kind, and altruistic people always eager to help. INFPs are guided by their principles and strive to make the world a better place.',color:'var(--accent2)'},
+  ENFJ:{name:'The Protagonist',desc:'Charismatic and inspiring leaders, able to mesmerize their listeners. ENFJs are natural teachers who care deeply about others.',color:'#6fffbf'},
+  ENFP:{name:'The Campaigner',desc:'Enthusiastic, creative and sociable free spirits who can always find a reason to smile. ENFPs see life as full of exciting possibilities.',color:'#ffdf6f'},
+  ISTJ:{name:'The Logistician',desc:'Practical and fact-minded individuals whose reliability cannot be doubted. ISTJs uphold tradition and bring order to their environment.',color:'var(--accent3)'},
+  ISFJ:{name:'The Defender',desc:'Dedicated and warm protectors, always ready to defend their loved ones. ISFJs are meticulous, caring, and patient.',color:'#6fd4ff'},
+  ESTJ:{name:'The Executive',desc:'Excellent administrators, unsurpassed at managing things and people. ESTJs are organized, direct, and love to be in charge.',color:'#ff9f6f'},
+  ESFJ:{name:'The Consul',desc:'Extraordinarily caring, social, and popular people who are eager to help others. ESFJs are warm-hearted and love being needed.',color:'var(--accent2)'},
+  ISTP:{name:'The Virtuoso',desc:'Bold and practical experimenters, masters of all kinds of tools. ISTPs love to explore with their hands and eyes.',color:'#c0c0ff'},
+  ISFP:{name:'The Adventurer',desc:'Flexible and charming artists who are always ready to explore something new. ISFPs are gentle caretakers with a love of beauty.',color:'#ff6fb0'},
+  ESTP:{name:'The Entrepreneur',desc:'Smart, energetic, and perceptive people who truly enjoy living on the edge. ESTPs are action-oriented risk takers.',color:'#ffb86f'},
+  ESFP:{name:'The Entertainer',desc:'Spontaneous, energetic, and enthusiastic entertainers who love the spotlight. ESFPs make every moment feel like a party.',color:'#ff6f6f'},
+};
+
+// Populate home chips
+const homeChips=document.getElementById('home-chips');
+Object.keys(TYPES).forEach(t=>{
+  const el=document.createElement('span');
+  el.className='type-chip';
+  el.textContent=t;
+  el.onclick=()=>{showScreen('types');showTypeDetail(t);};
+  homeChips.appendChild(el);
+});
+
+// Populate types grid
+const typesGrid=document.getElementById('types-grid');
+Object.entries(TYPES).forEach(([code,data])=>{
+  const card=document.createElement('div');
+  card.className='type-card';
+  card.innerHTML=`<div class="type-card-code" style="color:${data.color}">${code}</div><div class="type-card-name">${data.name}</div>`;
+  card.onclick=()=>showTypeDetail(code);
+  typesGrid.appendChild(card);
+});
+
+function showTypeDetail(code){
+  const d=TYPES[code];
+  const detail=document.getElementById('type-detail');
+  detail.innerHTML=`
+    <div style="margin-top:1.5rem;background:rgba(255,255,255,0.04);border:1px solid rgba(124,111,255,0.2);border-radius:1.2rem;padding:2rem;">
+      <div style="font-family:'Cinzel Decorative',serif;font-size:2rem;color:${d.color};text-shadow:0 0 20px ${d.color}55;margin-bottom:0.3rem;">${code}</div>
+      <div style="color:var(--muted);font-size:1rem;margin-bottom:1rem;">${d.name}</div>
+      <p style="color:var(--text);line-height:1.7;margin-bottom:1.5rem;">${d.desc}</p>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;justify-content:center;">
+        <button class="btn-primary" onclick="showScreen('chat');document.getElementById('chat-input').value='Tell me more about ${code} ${d.name}';sendMsg()">Chat about ${code}</button>
+        <button class="btn-secondary" onclick="showScreen('test');startTest()">Take the Test</button>
+      </div>
+    </div>`;
+  detail.classList.add('visible');
+  detail.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// ─── TEST LOGIC ───
+const questions=[
+  {text:"You feel energized after spending time alone, rather than with groups of people.",dim:"I"},
+  {text:"You prefer to focus on concrete facts and details rather than abstract possibilities.",dim:"S"},
+  {text:"When making decisions, you rely more on feelings and personal values than logic.",dim:"F"},
+  {text:"You prefer to have a clear plan and schedule rather than staying flexible.",dim:"J"},
+  {text:"You often find yourself the center of attention at social gatherings.",dim:"E"},
+  {text:"You enjoy exploring new ideas and theories more than practical applications.",dim:"N"},
+  {text:"You find it easy to stay emotionally detached when analyzing a situation.",dim:"T"},
+  {text:"You often leave things to the last minute and work better under pressure.",dim:"P"},
+  {text:"Spending time alone recharges you better than being around people.",dim:"I"},
+  {text:"You trust hands-on experience more than theoretical explanations.",dim:"S"},
+  {text:"You often make decisions based on how they will affect others emotionally.",dim:"F"},
+  {text:"You like to have a detailed plan before starting a project.",dim:"J"},
+  {text:"You love meeting new people and rarely feel drained by socializing.",dim:"E"},
+  {text:"You are more interested in future possibilities than present realities.",dim:"N"},
+  {text:"You value truth over tact — being honest even if it might hurt someone's feelings.",dim:"T"},
+  {text:"You prefer to keep your options open and avoid committing too early.",dim:"P"},
+  {text:"You often need time alone to process your thoughts after a busy day.",dim:"I"},
+  {text:"You are more of a practical person than a dreamer.",dim:"S"},
+  {text:"Your empathy for others is one of your strongest traits.",dim:"F"},
+  {text:"You feel stressed when things are left uncertain or unplanned.",dim:"J"},
+];
+
+let scores={I:0,E:0,N:0,S:0,F:0,T:0,P:0,J:0};
+let currentQ=0;
+let userResult=null;
+
+function startTest(){
+  scores={I:0,E:0,N:0,S:0,F:0,T:0,P:0,J:0};
+  currentQ=0;
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q=questions[currentQ];
+  document.getElementById('q-num').textContent=`Question ${currentQ+1} of ${questions.length}`;
+  document.getElementById('q-text').textContent=q.text;
+  document.getElementById('progress').style.width=`${(currentQ/questions.length)*100}%`;
+  document.querySelectorAll('.answer-btn').forEach(b=>b.classList.remove('selected'));
+}
+
+const dimOpposite={I:'E',E:'I',N:'S',S:'N',F:'T',T:'F',P:'J',J:'P'};
+
+function answer(weight,agree){
+  const q=questions[currentQ];
+  const dim=q.dim;
+  if(agree){scores[dim]+=weight;}
+  else{scores[dimOpposite[dim]]+=weight;}
+  currentQ++;
+  if(currentQ>=questions.length){
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResult(){
+  const type=[
+    scores.I>=scores.E?'I':'E',
+    scores.N>=scores.S?'N':'S',
+    scores.F>=scores.T?'F':'T',
+    scores.P>=scores.J?'P':'J'
+  ].join('');
+  userResult=type;
+  const data=TYPES[type]||{name:'Unknown Type',desc:'A unique combination that defies simple categorization.',color:'var(--accent)'};
+
+  document.getElementById('result-type').textContent=type;
+  document.getElementById('result-type').style.color=data.color;
+  document.getElementById('result-type').style.textShadow=`0 0 40px ${data.color}88`;
+  document.getElementById('result-name').textContent=data.name;
+  document.getElementById('result-desc').textContent=data.desc;
+
+  // Trait bars
+  const pairs=[['I','E'],['N','S'],['F','T'],['P','J']];
+  const labels={I:'Introvert',E:'Extrovert',N:'Intuition',S:'Sensing',F:'Feeling',T:'Thinking',P:'Perceiving',J:'Judging'};
+  const colors={I:'var(--accent)',N:'var(--accent2)',F:'var(--accent3)',P:'#ffdf6f'};
+  const barsEl=document.getElementById('trait-bars');
+  barsEl.innerHTML='';
+  pairs.forEach(([a,b])=>{
+    const total=scores[a]+scores[b]||1;
+    const pct=Math.round((scores[a]/total)*100);
+    const color=colors[a]||'var(--accent)';
+    barsEl.innerHTML+=`
+      <div class="trait-row">
+        <div class="trait-labels">
+          <span class="trait-l">${a}</span>
+          <span class="trait-r" style="margin-left:8px;font-size:0.7rem;">${labels[a]}</span>
+        </div>
+        <div class="trait-track">
+          <div class="trait-fill" style="width:${pct}%;background:${color};"></div>
+        </div>
+        <div class="trait-labels" style="min-width:120px;justify-content:flex-end;">
+          <span class="trait-r" style="margin-right:8px;font-size:0.7rem;">${labels[b]}</span>
+          <span class="trait-r">${b}</span>
+        </div>
+      </div>`;
+  });
+
+  showScreen('result');
+}
+
+// ─── AI CHAT ───
+let chatHistory=[];
+let userMBTI=null;
+
+function setTypeContext(){
+  if(userResult){
+    userMBTI=userResult;
+    document.getElementById('chat-subtitle').textContent=`Your type: ${userResult} · Ask me anything about your personality`;
+    const greeting=`I just completed the MBTI test and got ${userResult} — ${TYPES[userResult]?.name}. Tell me more about what this means for me!`;
+    addMsg(greeting,'user');
+    chatHistory.push({role:'user',content:greeting});
+    callAI();
+  }
+}
+
+function sendChip(text){
+  document.getElementById('chat-input').value='';
+  addMsg(text,'user');
+  chatHistory.push({role:'user',content:text});
+  callAI();
+}
+
+function sendMsg(){
+  const input=document.getElementById('chat-input');
+  const text=input.value.trim();
+  if(!text)return;
+  input.value='';
+  addMsg(text,'user');
+  chatHistory.push({role:'user',content:text});
+  callAI();
+}
+
+function addMsg(text,role){
+  const el=document.createElement('div');
+  el.className=`msg ${role}`;
+  if(role==='ai'){el.innerHTML=`<div class="ai-label">✦ AI Guide</div>${text}`;}
+  else{el.textContent=text;}
+  document.getElementById('chat-messages').appendChild(el);
+  el.scrollIntoView({behavior:'smooth'});
+}
+
+function showTyping(){
+  const el=document.createElement('div');
+  el.className='msg ai';
+  el.id='typing';
+  el.innerHTML=`<div class="ai-label">✦ AI Guide</div><div class="typing-indicator"><span></span><span></span><span></span></div>`;
+  document.getElementById('chat-messages').appendChild(el);
+  el.scrollIntoView({behavior:'smooth'});
+  return el;
+}
+
+async function callAI(){
+  const typing=showTyping();
+  const sys=`You are an expert MBTI personality guide. Your role is to help users understand the Myers-Briggs Type Indicator (MBTI) and the 16 personality types. ${userMBTI?`The user's type is ${userMBTI} (${TYPES[userMBTI]?.name}).`:''} Be warm, insightful, and encouraging. Keep responses concise but meaningful (2-4 paragraphs max). Use a slightly poetic, wise tone that matches the cosmic/mystical aesthetic of the app. Focus only on MBTI-related topics.`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:sys,
+        messages:chatHistory.slice(-10)
+      })
+    });
+    const data=await res.json();
+    const reply=data.content?.find(b=>b.type==='text')?.text||"I'm having trouble connecting. Please try again!";
+    typing.remove();
+    addMsg(reply,'ai');
+    chatHistory.push({role:'assistant',content:reply});
+  }catch(e){
+    typing.remove();
+    addMsg("Connection issue — please try again in a moment.",'ai');
+  }
+}
+
+// ─── INIT ───
+startTest();
+document.querySelector('[onclick="showScreen(\'test\')"]').addEventListener('click',()=>{});
+</script>
+</body>
+</html>
